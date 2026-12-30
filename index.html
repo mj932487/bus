@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>景平路景德街口 公車到站</title>
+<title>公車到站</title>
 <meta name="theme-color" content="#15803d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,6 +19,7 @@
          font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif; }
   main { max-width:440px; margin:0 auto; }
   h1 { font-size:22px; margin:0; }
+  section + section { margin-top:24px; }
   .sub { color:var(--sub); margin:4px 0 16px; font-size:14px; }
   ul { list-style:none; margin:0; padding:0; }
   li { display:flex; align-items:center; gap:14px; background:var(--card); border-radius:14px; padding:16px; margin-bottom:10px; }
@@ -35,9 +36,7 @@
 </head>
 <body>
 <main>
-  <h1>景平路景德街口</h1>
-  <p class="sub">往中和方向</p>
-  <ul id="list"></ul>
+  <div id="stations"></div>
   <footer>
     <span id="updated">讀取中…</span>
     <button id="refresh" type="button">重新整理</button>
@@ -47,11 +46,16 @@
 <script>
 // 新北市公車即時到站資料(公開資料,免金鑰)
 const FEED = "https://tcgbusfs.blob.core.windows.net/ntpcbus/GetEstimateTime.gz";
-// 景平路景德街口(往中和)在各路線的站牌代碼
-const ROUTES = [
-  { name: "綠3", from: "花園新城", stopId: 140685 },
-  { name: "綠6", from: "美之城",   stopId: 140619 },
-  { name: "綠8", from: "台北小城", stopId: 140761 },
+// 固定的站牌與路線;stopId 是該站牌在各路線的代碼
+const STATIONS = [
+  { title: "景平路景德街口", toward: "中和", routes: [
+    { name: "綠3", path: "花園新城 → 中和", stopId: 140685 },
+    { name: "綠6", path: "美之城 → 中和",   stopId: 140619 },
+    { name: "綠8", path: "台北小城 → 中和", stopId: 140761 },
+  ] },
+  { title: "秀山國小", toward: "板橋", routes: [
+    { name: "57", path: "永和 → 板橋", stopId: 127743 },
+  ] },
 ];
 const STATUS = { "-1": "尚未發車", "-2": "交管不停靠", "-3": "末班車已過", "-4": "今日未營運" };
 const REFRESH_MS = 20000;
@@ -96,7 +100,21 @@ function describe(sec, age) {
 function render() {
   const age = estimates ? Math.max(0, Math.round((Date.now() - dataTime) / 1000)) : 0;
   const stale = age > STALE_SEC;
-  const rows = ROUTES.map(r => {
+  document.getElementById("stations").innerHTML = STATIONS.map(s => `
+    <section>
+      <h1>${s.title}</h1>
+      <p class="sub">往${s.toward}方向</p>
+      <ul>${renderRows(s.routes, age, stale)}</ul>
+    </section>`).join("");
+
+  if (estimates) {
+    const t = new Date(dataTime).toLocaleTimeString("zh-TW", { hourCycle: "h23" });
+    document.getElementById("updated").textContent = `資料時間 ${t}(${age} 秒前)`;
+  }
+}
+
+function renderRows(routes, age, stale) {
+  const rows = routes.map(r => {
     const d = !estimates ? { text: "—", cls: "off" }
             : stale ? { text: "資料過期", cls: "off" }
             : describe(estimates.get(r.stopId), age);
@@ -106,17 +124,12 @@ function render() {
   const key = r => (r.sec >= 0 ? r.sec : Infinity);
   rows.sort((a, b) => (key(a) === key(b) ? 0 : key(a) - key(b)));
 
-  document.getElementById("list").innerHTML = rows.map(r => `
+  return rows.map(r => `
     <li>
       <div class="badge">${r.name}</div>
-      <div class="info">${r.from} → 中和${r.arrive ? "<br>預計 " + r.arrive + " 到" : ""}</div>
+      <div class="info">${r.path}${r.arrive ? "<br>預計 " + r.arrive + " 到" : ""}</div>
       <div class="eta ${r.cls}">${r.text}</div>
     </li>`).join("");
-
-  if (estimates) {
-    const t = new Date(dataTime).toLocaleTimeString("zh-TW", { hourCycle: "h23" });
-    document.getElementById("updated").textContent = `資料時間 ${t}(${age} 秒前)`;
-  }
 }
 
 document.getElementById("refresh").addEventListener("click", load);
