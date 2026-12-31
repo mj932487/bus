@@ -10,28 +10,68 @@
 <meta name="apple-mobile-web-app-title" content="公車到站">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2315803d'/%3E%3Ctext x='50' y='68' font-size='50' text-anchor='middle' fill='white'%3E%E7%B6%A0%3C/text%3E%3C/svg%3E">
 <style>
-  :root { --bg:#f3f4f6; --card:#fff; --text:#111827; --sub:#6b7280; --line:#15803d; --soon:#b91c1c; --near:#b45309; }
+  :root { --bg:#f3f4f6; --card:#fff; --text:#111827; --sub:#6b7280; --line:#15803d; --rail:#d1d5db; --pill:#eef0f3; --soft:#fde8ea; --red:#e8102a; --bus:#3553b8; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#111315; --card:#1c1f23; --text:#f3f4f6; --sub:#9ca3af; --line:#16a34a; --soon:#f87171; --near:#fbbf24; }
+    :root { --bg:#111315; --card:#1c1f23; --text:#f3f4f6; --sub:#9ca3af; --line:#16a34a; --rail:#3f444b; --pill:#2a2f35; --soft:#45191f; --red:#ff5a6e; --bus:#4f6fd8; }
   }
   * { box-sizing:border-box; }
-  body { margin:0; padding:20px 16px; background:var(--bg); color:var(--text);
+  body { margin:0; padding:8px; background:var(--bg); color:var(--text);
          font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif; }
-  main { max-width:440px; margin:0 auto; }
-  h1 { font-size:22px; margin:0; }
-  section + section { margin-top:24px; }
-  .sub { color:var(--sub); margin:4px 0 16px; font-size:14px; }
-  ul { list-style:none; margin:0; padding:0; }
-  li { display:flex; align-items:center; gap:14px; background:var(--card); border-radius:14px; padding:16px; margin-bottom:10px; }
-  .badge { background:var(--line); color:#fff; font-weight:700; font-size:22px; border-radius:10px; padding:8px 0; width:72px; text-align:center; flex:none; }
-  .info { flex:1; color:var(--sub); font-size:13px; }
-  .eta { font-size:26px; font-weight:700; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .eta.soon { color:var(--soon); }
-  .eta.near { color:var(--near); }
-  .eta.off { font-size:18px; color:var(--sub); }
-  footer { display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--sub); font-size:13px; margin-top:14px; }
-  button { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--sub); border-radius:8px; padding:8px 14px; cursor:pointer; }
-  #error { color:var(--soon); font-size:14px; min-height:1em; margin-top:8px; }
+  main { max-width:1000px; margin:0 auto; }
+  /* 四條路線並排:第一個站牌佔三欄,第二個佔一欄 */
+  #stations { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,1fr); gap:6px; }
+  section { min-width:0; }
+  h1 { font-size:14px; margin:0 0 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  h1 small { color:var(--sub); font-size:12px; font-weight:400; margin-left:6px; }
+  .routes { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; }
+  article { background:var(--card); border-radius:10px; padding:6px 4px 2px; min-width:0; }
+  header { display:flex; flex-direction:column; align-items:center; gap:2px; padding-bottom:4px; border-bottom:1px solid var(--rail); }
+  .badge { background:var(--line); color:#fff; font-weight:700; font-size:16px; border-radius:7px; padding:1px 10px; }
+  .eta { font-size:22px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .eta.now, .eta.near { color:var(--red); }
+  .eta.off { font-size:13px; line-height:32px; color:var(--sub); }
+  .arrive { color:var(--sub); font-size:11px; min-height:15px; }
+  ol { list-style:none; margin:0; padding:0; }
+  li { display:flex; gap:3px; height:74px; }
+  .rail { flex:none; width:8px; position:relative; }
+  .rail::before { content:""; position:absolute; left:3px; top:0; bottom:0; width:2px; background:var(--rail); }
+  li:first-child .rail::before { top:50%; }
+  li:last-child .rail::before { bottom:50%; }
+  .rail::after { content:""; position:absolute; left:0; top:calc(50% - 4px); width:8px; height:8px; border-radius:50%; background:var(--rail); }
+  li.target .rail::after, li.hasbus .rail::after { background:var(--bus); }
+  .body { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:2px; text-align:center; }
+  .pill { flex:none; min-width:54px; max-width:100%; text-align:center; border-radius:999px; padding:1px 4px; background:var(--pill); font-size:13px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .pill.now { background:var(--red); color:#fff; }
+  .pill.near { background:var(--soft); color:var(--red); }
+  .pill.off { font-size:11px; font-weight:400; color:var(--sub); }
+  .name { min-width:0; max-width:100%; }
+  .stop { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:11px; line-height:1.25; }
+  li.target .stop { font-weight:700; }
+  .plate { display:inline-block; background:var(--bus); color:#fff; border-radius:5px; padding:0 4px; font-size:10px; white-space:nowrap; }
+  /* 橫放時欄位夠寬,時間與站名並排 */
+  @media (min-width:600px) {
+    li { height:46px; }
+    .body { flex-direction:row; justify-content:flex-start; gap:6px; text-align:left; }
+    .stop { font-size:13px; }
+    .name { flex:1; }
+    .eta { font-size:26px; }
+  }
+  @media (max-width:599px) {
+    h1 small { display:block; margin-left:0; }
+  }
+  /* 手機橫放時高度有限,壓縮列高讓整頁不用捲動 */
+  @media (min-width:600px) and (max-height:500px) {
+    body { padding:4px 8px; }
+    li { height:36px; }
+    .stop { font-size:12px; }
+    .badge { font-size:14px; }
+    header { gap:0; padding-bottom:2px; }
+    .eta { font-size:22px; }
+    footer { margin-top:4px; }
+  }
+  footer { display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--sub); font-size:12px; margin-top:6px; }
+  button { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--sub); border-radius:8px; padding:3px 12px; cursor:pointer; }
+  #error { color:var(--red); font-size:13px; }
 </style>
 </head>
 <body>
@@ -44,92 +84,116 @@
   <div id="error" role="alert"></div>
 </main>
 <script>
-// 新北市公車即時到站資料(公開資料,免金鑰)
-const FEED = "https://tcgbusfs.blob.core.windows.net/ntpcbus/GetEstimateTime.gz";
-// 固定的站牌與路線;stopId 是該站牌在各路線的代碼
+// 新北市公車公開資料(免金鑰)
+const BASE = "https://tcgbusfs.blob.core.windows.net/ntpcbus/";
+// stops: [站牌代碼, 站名],依行車順序,最後一個是固定的上車站
+// busRoute: 車輛位置資料使用的路線代碼
 const STATIONS = [
   { title: "景平路景德街口", toward: "中和", routes: [
-    { name: "綠3", path: "花園新城 → 中和", stopId: 140685 },
-    { name: "綠6", path: "美之城 → 中和",   stopId: 140619 },
-    { name: "綠8", path: "台北小城 → 中和", stopId: 140761 },
+    { name: "綠3", path: "花園新城 → 中和", busRoute: "157660", stops: [
+      [140682, "復興路口"], [140683, "莊敬中學(復興路)"], [140684, "捷運秀朗橋站"], [191776, "尖山腳"], [140685, "景平路景德街口"]] },
+    { name: "綠6", path: "美之城 → 中和", busRoute: "157659", stops: [
+      [140616, "遠東工業城"], [140617, "莊敬中學/人權博物館"], [140618, "捷運秀朗橋站"], [191775, "尖山腳"], [140619, "景平路景德街口"]] },
+    { name: "綠8", path: "台北小城 → 中和", busRoute: "157661", stops: [
+      [140758, "遠東工業城"], [140759, "莊敬中學/人權博物館"], [140760, "捷運秀朗橋站"], [191777, "尖山腳"], [140761, "景平路景德街口"]] },
   ] },
   { title: "秀山國小", toward: "板橋", routes: [
-    { name: "57", path: "永和 → 板橋", stopId: 127743 },
+    // 環狀路線:秀山國小的前四站仍屬「往永和」那一段
+    { name: "57", path: "環狀線 板橋 ⇄ 永和", busRoute: "157491", stops: [
+      [127740, "民生路"], [127741, "自立路"], [223254, "自強站"], [127742, "秀山站"], [127743, "秀山國小"]] },
   ] },
 ];
 const STATUS = { "-1": "尚未發車", "-2": "交管不停靠", "-3": "末班車已過", "-4": "今日未營運" };
-const REFRESH_MS = 20000;
+const REFRESH_MS = 15000;
 const STALE_SEC = 180;
 
 let estimates = null;   // Map: stopId -> 秒數
-let dataTime = 0;       // 資料產生時間 (ms)
+let buses = [];         // 車輛目前所在站牌
+let dataTime = 0;       // 到站資料產生時間 (ms)
 let loading = false;
+
+// 資料時間為台北時間,格式 2026/01/01 12:00:00 或 2026-01-01 12:00:00
+const parseTime = s => Date.parse(s.replace(/\//g, "-").replace(" ", "T") + "+08:00");
+
+async function fetchFeed(name) {
+  const res = await fetch(BASE + name + ".gz", { cache: "no-store", signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).json();
+}
 
 async function load() {
   if (loading) return;
   loading = true;
-  try {
-    const res = await fetch(FEED, { cache: "no-store", signal: AbortSignal.timeout(15000) });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const stream = res.body.pipeThrough(new DecompressionStream("gzip"));
-    const json = await new Response(stream).json();
-    estimates = new Map(json.BusInfo.map(b => [Number(b.StopID), Number(b.EstimateTime)]));
-    // UpdateTime 為台北時間,格式 2026/01/01 12:00:00
-    dataTime = Date.parse(json.EssentialInfo.UpdateTime.replace(/\//g, "-").replace(" ", "T") + "+08:00");
+  // 車輛位置只是輔助資訊,讀不到時不影響到站時間
+  const [est, ev] = await Promise.allSettled([fetchFeed("GetEstimateTime"), fetchFeed("GetBusEvent")]);
+  if (est.status === "fulfilled") {
+    estimates = new Map(est.value.BusInfo.map(b => [Number(b.StopID), Number(b.EstimateTime)]));
+    dataTime = parseTime(est.value.EssentialInfo.UpdateTime);
     document.getElementById("error").textContent = "";
-  } catch (e) {
-    document.getElementById("error").textContent = "資料讀取失敗,稍後自動重試(" + e.message + ")";
-  } finally {
-    loading = false;
-    render();
+  } else {
+    document.getElementById("error").textContent = "資料讀取失敗,稍後自動重試(" + est.reason.message + ")";
   }
+  buses = ev.status === "fulfilled"
+    ? ev.value.BusInfo.filter(b => b.DutyStatus === "1" && b.BusStatus === "0" && Date.now() - parseTime(b.DataTime) < STALE_SEC * 1000)
+    : [];
+  loading = false;
+  render();
 }
 
-function describe(sec, age) {
+// 分鐘數直接採用官方資料,無條件捨去(與「大臺北公車」網站相同),不自行推算
+function describe(stopId) {
+  if (!estimates) return { text: "—", cls: "off" };
+  if (Date.now() - dataTime > STALE_SEC * 1000) return { text: "資料過期", cls: "off" };
+  const sec = estimates.get(stopId);
   if (sec === undefined) return { text: "無資料", cls: "off" };
   if (sec < 0) return { text: STATUS[sec] || "無資料", cls: "off" };
-  const left = Math.max(0, sec - age);
-  if (left <= 60) return { text: "進站中", cls: "soon" };
-  if (left < 180) return { text: "即將到站", cls: "near" };
-  const min = Math.floor(left / 60);
-  const arrive = new Date(Date.now() + left * 1000)
+  const arrive = new Date(dataTime + sec * 1000)
     .toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  return { text: min + " 分", cls: "", arrive };
+  if (sec < 60) return { text: "不到1分", cls: "now", arrive, sec };
+  const min = Math.floor(sec / 60);
+  return { text: min + " 分", cls: min <= 3 ? "near" : "", arrive, sec };
+}
+
+function renderRoute(r) {
+  const rows = r.stops.map(([id, name], i) => {
+    const d = describe(id);
+    const here = buses.filter(b => b.RouteID === r.busRoute && Number(b.StopID) === id);
+    const cls = [i === r.stops.length - 1 ? "target" : "", here.length ? "hasbus" : ""].join(" ");
+    return `<li class="${cls}">
+      <span class="rail"></span>
+      <div class="body">
+        <span class="pill ${d.cls}">${d.text}</span>
+        <div class="name">
+          <span class="stop">${name}</span>
+          ${here.slice(0, 1).map(b => `<span class="plate">${b.BusID.replace(/[^\w-]/g, "")}</span>`).join("")}
+        </div>
+      </div>
+    </li>`;
+  }).join("");
+  const t = describe(r.stops.at(-1)[0]);
+  return `<article>
+    <header>
+      <div class="badge">${r.name}</div>
+      <div class="eta ${t.cls}">${t.text}</div>
+      <div class="arrive">${t.arrive ? "預計 " + t.arrive : ""}</div>
+    </header>
+    <ol>${rows}</ol>
+  </article>`;
 }
 
 function render() {
-  const age = estimates ? Math.max(0, Math.round((Date.now() - dataTime) / 1000)) : 0;
-  const stale = age > STALE_SEC;
+  // 欄位順序固定,避免更新時左右跳動
   document.getElementById("stations").innerHTML = STATIONS.map(s => `
     <section>
-      <h1>${s.title}</h1>
-      <p class="sub">往${s.toward}方向</p>
-      <ul>${renderRows(s.routes, age, stale)}</ul>
+      <h1>${s.title}<small>往${s.toward}</small></h1>
+      <div class="routes">${s.routes.map(renderRoute).join("")}</div>
     </section>`).join("");
 
   if (estimates) {
-    const t = new Date(dataTime).toLocaleTimeString("zh-TW", { hourCycle: "h23" });
-    document.getElementById("updated").textContent = `資料時間 ${t}(${age} 秒前)`;
+    const time = new Date(dataTime).toLocaleTimeString("zh-TW", { hourCycle: "h23" });
+    const age = Math.max(0, Math.round((Date.now() - dataTime) / 1000));
+    document.getElementById("updated").textContent = `資料時間 ${time}(${age} 秒前)`;
   }
-}
-
-function renderRows(routes, age, stale) {
-  const rows = routes.map(r => {
-    const d = !estimates ? { text: "—", cls: "off" }
-            : stale ? { text: "資料過期", cls: "off" }
-            : describe(estimates.get(r.stopId), age);
-    return { ...r, ...d, sec: estimates?.get(r.stopId) };
-  });
-  // 快到的排前面,沒有車次的排最後
-  const key = r => (r.sec >= 0 ? r.sec : Infinity);
-  rows.sort((a, b) => (key(a) === key(b) ? 0 : key(a) - key(b)));
-
-  return rows.map(r => `
-    <li>
-      <div class="badge">${r.name}</div>
-      <div class="info">${r.path}${r.arrive ? "<br>預計 " + r.arrive + " 到" : ""}</div>
-      <div class="eta ${r.cls}">${r.text}</div>
-    </li>`).join("");
 }
 
 document.getElementById("refresh").addEventListener("click", load);
